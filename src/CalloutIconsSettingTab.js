@@ -1,75 +1,60 @@
-import { PluginSettingTab, Setting, setIcon } from 'obsidian';
-import { EditCalloutModal } from './EditCalloutModal';
-import { AddCalloutModal } from './AddCalloutModal';
+import { PluginSettingTab, Setting } from 'obsidian';
+import { CalloutFormModal } from './CalloutFormModal.js';
+import { createIcon, createSearch, filterCallouts } from './calloutList.js';
 
 export class CalloutIconsSettingTab extends PluginSettingTab {
-    constructor(app, plugin, styleUtils) {
+    constructor(app, plugin, store) {
         super(app, plugin);
-        this.plugin = plugin;
-        this.styleUtils = styleUtils
+        this.store = store;
     }
 
-    display() {
-        const {containerEl} = this;
+    async display() {
+        await this.store.refresh();
+        const { containerEl } = this;
         containerEl.empty();
-        containerEl.addClass('callout-icons-settings');
 
-        const searchInput = containerEl.createEl('input', {
-            type: 'text',
-            placeholder: 'Search callouts...',
-            cls: 'search-input'
-        });
-        searchInput.addEventListener('input', () => {
-            this.displayFilteredCallouts(searchInput.value);
-        });
+        if (this.store.isSnippetDisabled()) {
+            new Setting(containerEl)
+                .setName('Your callouts are turned off')
+                .setDesc('The custom-callouts CSS snippet is disabled, so notes don\'t show these styles.')
+                .addButton(button => button
+                    .setButtonText('Turn on')
+                    .setCta()
+                    .onClick(async () => {
+                        await this.store.enableSnippet();
+                        this.display();
+                    }));
+        }
 
         new Setting(containerEl)
             .setName('Add new callout')
-            .setDesc('Add a new custom callout')
+            .setDesc('Choose a name, a color and an icon.')
             .addButton(button => button
                 .setButtonText('Add callout')
-                .onClick(() => {
-                    new AddCalloutModal(this.app, this.plugin, this.styleUtils).open();
-                }));
+                .onClick(() => this.openForm()));
 
-        this.calloutListEl = containerEl.createEl('div', {cls: 'callout-list'});
-        this.displayCalloutList();
+        this.searchEl = createSearch(containerEl, () => this.displayCallouts());
+        this.listEl = containerEl.createDiv();
+        this.displayCallouts();
     }
 
-    displayFilteredCallouts(searchTerm) {
-        const filteredCallouts = this.plugin.callouts.filter(callout =>
-            callout.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            callout.icon.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-        this.displayCalloutList(filteredCallouts);
+    displayCallouts() {
+        this.listEl.empty();
+        for (const callout of filterCallouts(this.store.callouts, this.searchEl.value)) {
+            const itemEl = this.listEl.createDiv({ cls: 'calloutx-item' });
+            createIcon(itemEl, callout);
+            itemEl.createSpan({ text: `${callout.name} (${callout.icon})` });
+            itemEl.createEl('button', { text: 'Edit' })
+                .addEventListener('click', () => this.openForm(callout));
+            itemEl.createEl('button', { text: 'Delete' })
+                .addEventListener('click', async () => {
+                    await this.store.remove(callout.name);
+                    this.displayCallouts();
+                });
+        }
     }
 
-    displayCalloutList(callouts = this.plugin.callouts) {
-        this.calloutListEl.empty();
-
-        callouts.forEach(callout => {
-            const calloutEl = this.calloutListEl.createEl('div', {cls: 'callout-item'});
-            const iconEl = calloutEl.createEl('div', { cls: `callout-icon-preview callout-icon-${callout.name}` });
-            setIcon(iconEl, callout.icon);
-            // Ensure the latest custom color
-            iconEl.querySelector('svg').style.color = `rgb(${callout.color})`;
-
-            calloutEl.createEl('span', {
-                text: `${callout.name} (${callout.icon})`});
-
-
-            const editButton = calloutEl.createEl('button', {text: 'Edit'});
-            editButton.onclick = () => {
-                new EditCalloutModal(this.app, this.plugin, callout, this.styleUtils).open();
-            };
-
-            const deleteButton = calloutEl.createEl('button', {text: 'Delete'});
-            deleteButton.onclick = () => {
-                this.plugin.callouts = this.plugin.callouts.filter(c => c.name !== callout.name);
-                this.plugin.saveCallouts(this.plugin.callouts);
-                this.styleUtils.reloadIconStyles(this.plugin.callouts);
-                this.displayCalloutList();
-            };
-        });
+    openForm(callout) {
+        new CalloutFormModal(this.app, this.store, callout, () => this.displayCallouts()).open();
     }
 }

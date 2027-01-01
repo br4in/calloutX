@@ -1,4 +1,5 @@
-import { Modal, setIcon, Notice } from 'obsidian';
+import { Modal, Notice } from 'obsidian';
+import { createIcon, createSearch, filterCallouts } from './calloutList.js';
 
 export class CalloutIconsModal extends Modal {
     constructor(app, callouts) {
@@ -7,62 +8,29 @@ export class CalloutIconsModal extends Modal {
     }
 
     onOpen() {
-        const {contentEl} = this;
-        contentEl.empty();
-        contentEl.createEl('h2', {text: 'Custom callout icons'});
-
-        const searchInput = contentEl.createEl('input', {
-            type: 'text',
-            placeholder: 'Search callouts...',
-            cls: 'search-input'
-        });
-        searchInput.addEventListener('input', () => {
-            this.displayFilteredCallouts(searchInput.value);
-        });
-
-        this.iconList = contentEl.createEl('div', {cls: 'callout-icon-list-modal'});
-        this.app.dom.appContainerEl.addClass('blur-background');
-
-        this.displayCallouts(this.callouts);
+        this.setTitle('Custom callouts');
+        this.searchEl = createSearch(this.contentEl, () => this.displayCallouts());
+        this.gridEl = this.contentEl.createDiv({ cls: 'calloutx-grid' });
+        this.displayCallouts();
     }
 
-    displayFilteredCallouts(searchTerm) {
-        const filteredCallouts = this.callouts.filter(callout =>
-            callout.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            callout.icon.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-        this.displayCallouts(filteredCallouts);
+    displayCallouts() {
+        this.gridEl.empty();
+        for (const callout of filterCallouts(this.callouts, this.searchEl.value)) {
+            const buttonEl = this.gridEl.createEl('button', { cls: 'calloutx-grid-item' });
+            createIcon(buttonEl, callout);
+            buttonEl.createSpan({ text: callout.name });
+            buttonEl.addEventListener('click', () => this.copyTemplate(callout.name));
+        }
     }
 
-    displayCallouts(callouts) {
-        this.iconList.empty();
-        callouts.forEach(callout => {
-            const iconContainer = this.iconList.createEl('div', {
-                cls: 'callout-icon-container-modal'
-            });
-            const iconEl = iconContainer.createEl('div', { cls: `callout-icon-preview callout-icon-${callout.name}` });
-            setIcon(iconEl, callout.icon);
-            iconContainer.createEl('div', {
-                text: callout.name,
-                attr: {'style': 'font-size: 13px;'}
-            });
-            iconEl.addEventListener('click', () => {
-                const template = this.createCalloutTemplate(callout.name);
-                navigator.clipboard.writeText(template);
-                new Notice('Template copied to clipboard.');
-                this.close();
-            });
-        });
-    }
-
-    createCalloutTemplate(icon) {
-        return `> [!${icon}] Title
-> Contents`;
+    async copyTemplate(name) {
+        await navigator.clipboard.writeText(`> [!${name}] Title\n> Contents`);
+        new Notice('Template copied to clipboard.');
+        this.close();
     }
 
     onClose() {
-        const {contentEl} = this;
-        contentEl.empty();
-        this.app.dom.appContainerEl.removeClass('blur-background');
+        this.contentEl.empty();
     }
 }

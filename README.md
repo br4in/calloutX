@@ -1,51 +1,58 @@
-# CalloutX: Callout Icons Explorer
-CalloutX is an Obsidian plugin that allows you to view, manage, and customise callout icons in your vault. It provides an easy way to explore, visualise, and modify the callout icons defined in your custom CSS.
+# CalloutX
+
+An Obsidian plugin to view, add and edit custom callouts: name, color and icon.
 
 ## Features
 
-- Display a modal with all custom callout icons defined in your `custom-callouts.css` file
-- Add new custom callouts with specified names, colors, and icons
-- Edit existing callouts to change their names, colors, or icons
-- Delete custom callouts you no longer need
-- Search functionality to easily find specific callouts
-- Automatically import the `custom-callouts.css` file from the plugin folder to your snippets folder if it doesn't exist
-- Works on desktop versions of Obsidian
+- Browse your custom callouts with their icons and colors, and search them by name or icon.
+- Click a callout to copy its template, ready to paste into a note.
+- Add, edit and delete callouts from the plugin settings.
+- Starts with a set of 36 callouts.
 
 ## Installation
 
-1. Open Obsidian Settings
-2. Navigate to Community Plugins and disable Safe Mode
-3. Click on Browse and search for "CalloutX"
-4. Install the plugin and enable it
+1. Open **Settings → Community plugins** and turn on community plugins.
+2. Select **Browse** and search for **CalloutX**.
+3. Install the plugin and enable it.
+
+CalloutX requires Obsidian 1.13 or later, on desktop.
 
 ## Usage
-After installation, you can access the plugin functionality through:
 
-1. The command palette (Ctrl/Cmd + P)
-    - Search for "Show Callout Icons" to open a modal displaying all custom callout icons
-	
-2. The plugin settings tab in Obsidian settings
-    - Here you can add, edit, delete, and search for callouts
-    
+- Run **CalloutX: Show callout icons** from the command palette to see your callouts and copy one.
+- Open **Settings → CalloutX** to add, edit or delete callouts.
 
-The modal and settings tab will show the icon preview along with its name for each custom callout defined in your CSS.
+Icon names come from [Lucide](https://lucide.dev/icons/). Obsidian may not include the most recent ones; the form tells you if an icon is missing.
 
-## Custom Callouts CSS
-The plugin reads custom callout definitions from a file named `custom-callouts.css` in your snippets folder. If this file doesn't exist, the plugin will attempt to import it from the plugin folder.
+Obsidian reads callout names in lowercase, with hyphens instead of spaces. CalloutX saves them the same way: a callout named `My Note` is saved as `my-note`, and both `> [!My Note]` and `> [!my-note]` work.
 
-To define custom callouts, use the following format in your CSS:
+## Where callouts are stored
+
+Callouts are saved in the CSS snippet `custom-callouts.css`, in your vault's snippets folder. CalloutX creates the snippet and turns it on the first time it runs. If you turn it off later, your callouts lose their style; you can turn it on again from the plugin settings.
+
+You can also edit the file by hand:
 
 ```css
 .callout[data-callout="your-callout-name"] {
-	--callout-color: 65, 201, 108;
-	--callout-icon: icon-name;
+    --callout-color: #41c96c;
+    --callout-icon: icon-name;
 }
 ```
 
-Replace `your-callout-name` with the desired callout name and `icon-name` with the appropriate Lucide icon name.
+CalloutX changes only the rules in this form and leaves any other CSS in the file as it is.
 
-## Compatibility
-CalloutX is designed to work with desktop versions of Obsidian. It may not function correctly on mobile devices.
+## Updating from 1.0.0
+
+Obsidian 1.13 changed the format of callout colors, and callouts made with CalloutX 1.0.0 lost theirs. Version 1.1.0 converts them the first time it runs. The original file is kept in the plugin folder as `custom-callouts.backup.css`.
+
+## Development
+
+```sh
+npm install
+npm test
+npm run build
+```
 
 ## Support
-If you encounter any issues or have suggestions for improvements, please open an issue on the GitHub repository.
+
+Please report problems and suggestions in the [GitHub issues](https://github.com/br4in/calloutX/issues).

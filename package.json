@@ -1,0 +1,15 @@
+{
+  "name": "calloutx",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Obsidian plugin to view, add and edit custom callouts.",
+  "license": "GPL-3.0",
+  "type": "module",
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
